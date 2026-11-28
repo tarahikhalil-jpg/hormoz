@@ -9,6 +9,8 @@ on:
       - "backend/src/**"
       - "backend/public/**"
       - "backend/package.json"
+      - "*.html"
+      - "*.html"
       - "index.html"
       - "orders.html"
       - "track-order.html"
@@ -77,6 +79,16 @@ jobs:
                 throw new Error("alias does not redirect to the canonical portal; HTTP " + r.status);
               }
               return "redirects to the same canonical public page";
+            });
+          }
+          for (const path of ["/AdminPanel.html", "/TeamPanel.html", "/about.html", "/agency-connect.html", "/contact-admin.html", "/creative-studio.html", "/directory.html", "/discover.html", "/emergency.html", "/entertainment.html", "/finance-center.html", "/global-office.html", "/hormoz-graphic.html", "/invoice.html", "/market.html", "/opportunities.html", "/orders.html", "/organization-admin.html", "/organization-employee.html", "/organization-portal.html", "/pollinations-callback.html", "/providers.html", "/track-order.html"]) {
+            await check("Portal route " + path, async () => {
+              const r = await fetch(portal + path, { signal: AbortSignal.timeout(45000) });
+              const html = await r.text();
+              if (!r.ok || !html.includes("location.replace") || !html.includes(base + path)) {
+                throw new Error("portal route does not redirect to canonical backend page; HTTP " + r.status);
+              }
+              return "portal alias forwards to the canonical backend page";
             });
           }
           await check("Shared portal/app music asset", async () => {
