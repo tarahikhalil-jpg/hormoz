@@ -75,6 +75,37 @@ jobs:
             }
             return "main public page serves the unified shell, canonical backend and music player";
           });
+          await check("Portal robots and sitemap", async () => {
+            const [robotsResponse, sitemapResponse] = await Promise.all([
+              fetch(portal + "/robots.txt", { signal: AbortSignal.timeout(45000) }),
+              fetch(portal + "/sitemap.xml", { signal: AbortSignal.timeout(45000) })
+            ]);
+            const [robots, sitemap] = await Promise.all([robotsResponse.text(), sitemapResponse.text()]);
+            if (!robotsResponse.ok || !robots.includes("Sitemap: " + portal + "/sitemap.xml")) {
+              throw new Error("portal robots.txt does not point to the portal sitemap; HTTP " + robotsResponse.status);
+            }
+            if (!sitemapResponse.ok || !sitemap.includes("<urlset") ||
+                !sitemap.includes(portal + "/") || sitemap.includes("hormoz-ai-backend-777")) {
+              throw new Error("portal sitemap is invalid or lists a different host; HTTP " + sitemapResponse.status);
+            }
+            return "portal robots.txt and sitemap are served and point to the canonical portal";
+          });
+          await check("Backend robots and sitemap", async () => {
+            const [robotsResponse, sitemapResponse] = await Promise.all([
+              fetch(base + "/robots.txt", { signal: AbortSignal.timeout(45000) }),
+              fetch(base + "/sitemap.xml", { signal: AbortSignal.timeout(45000) })
+            ]);
+            const [robots, sitemap] = await Promise.all([robotsResponse.text(), sitemapResponse.text()]);
+            if (!robotsResponse.ok || !robots.includes("Sitemap: " + base + "/sitemap.xml")) {
+              throw new Error("backend robots.txt does not point to backend sitemap; HTTP " + robotsResponse.status);
+            }
+            if (!sitemapResponse.ok || !sitemap.includes("<urlset") ||
+                !sitemap.includes(base + "/market.html") ||
+                /organization-portal|organization-admin|organization-employee|invoice\.html/.test(sitemap)) {
+              throw new Error("backend sitemap is invalid or contains private/non-indexable pages; HTTP " + sitemapResponse.status);
+            }
+            return "backend sitemap lists public pages only and excludes private panels/invoices";
+          });
           for (const path of ["/app.html", "/HormozAI.html"]) {
             await check("Single-entry alias " + path, async () => {
               const r = await fetch(portal + path, { signal: AbortSignal.timeout(45000) });
